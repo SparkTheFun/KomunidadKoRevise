@@ -10,6 +10,7 @@ use PDO;
 use PDOException;
 use RuntimeException;
 use Throwable;
+use KomunidadKo\Ocr\TesseractOcr;
 use KomunidadKo\Security\PrivateDocumentStorage;
 
 final class OwnerRegistrationService
@@ -944,17 +945,20 @@ final class OwnerRegistrationService
 
     private function createDocumentRecords(int $batchId, array $documents): void
     {
+        $ocr = new TesseractOcr();
         $statement = $this->pdo->prepare(
             "INSERT INTO subdivision_application_documents (
                 registration_batch_id, application_id, document_type,
                 original_filename, storage_key, content_type, file_size,
-                sha256, created_at
+                sha256, ocr_status, ocr_confidence, ocr_flags, created_at
              ) VALUES (
                 :batch_id, NULL, :document_type, :filename, :storage_key,
-                :content_type, :file_size, :sha256, CURRENT_TIMESTAMP
+                :content_type, :file_size, :sha256, :ocr_status,
+                :ocr_confidence, CAST(:ocr_flags AS jsonb), CURRENT_TIMESTAMP
              )"
         );
         foreach ($documents as $document) {
+            $scan = $ocr->scan($document['tmp_name'], $document['content_type']);
             $statement->execute([
                 'batch_id' => $batchId,
                 'document_type' => $document['type'],
@@ -963,6 +967,9 @@ final class OwnerRegistrationService
                 'content_type' => $document['content_type'],
                 'file_size' => $document['file_size'],
                 'sha256' => $document['sha256'],
+                'ocr_status' => $scan['status'],
+                'ocr_confidence' => $scan['confidence'],
+                'ocr_flags' => json_encode($scan['flags'], JSON_THROW_ON_ERROR),
             ]);
         }
     }

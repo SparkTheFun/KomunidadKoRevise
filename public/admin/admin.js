@@ -230,6 +230,14 @@ function renderSubdivision(batch, subdivision) {
     link.rel = 'noopener';
     link.setAttribute('aria-label', `Download ${documentInfo.filename}`);
     documents.append(link);
+    if (documentInfo.ocr_status && documentInfo.ocr_status !== 'clear') {
+      const warning = makeElement(
+        'small',
+        'review-message',
+        `OCR: ${formatStatus(documentInfo.ocr_status)}${documentInfo.ocr_confidence !== null && documentInfo.ocr_confidence !== undefined ? ` (${documentInfo.ocr_confidence}% confidence)` : ''}`
+      );
+      documents.append(warning);
+    }
   });
   if (documents.childElementCount > 0) section.append(documents);
   else section.append(makeElement('p', 'review-message', 'No supporting documents were uploaded.'));

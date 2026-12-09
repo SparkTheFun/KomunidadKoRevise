@@ -50,7 +50,9 @@ final class Database
             throw new RuntimeException('Only PostgreSQL connections are supported.');
         }
 
-        $databaseUrl = self::env('DATABASE_URL');
+        // Keep DATABASE_URL as the deployment-standard name, while accepting
+        // Neon's local env-pull names for developer checkouts.
+        $databaseUrl = self::env('DATABASE_URL') ?: self::env('NEON_DATABASE_URL');
         if ($databaseUrl !== null && $databaseUrl !== '') {
             $parts = parse_url($databaseUrl);
             if (

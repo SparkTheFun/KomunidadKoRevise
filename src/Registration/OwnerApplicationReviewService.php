@@ -94,7 +94,8 @@ final class OwnerApplicationReviewService
 
         $documentStatement = $this->pdo->prepare(
             "SELECT id, registration_batch_id, application_id, document_type,
-                    original_filename, content_type, file_size
+                    original_filename, content_type, file_size,
+                    ocr_status, ocr_confidence, ocr_flags
              FROM subdivision_application_documents
              WHERE registration_batch_id IN ({$inClause})
              ORDER BY registration_batch_id, application_id NULLS FIRST, id"
@@ -112,6 +113,11 @@ final class OwnerApplicationReviewService
                 'filename' => $document['original_filename'],
                 'content_type' => $document['content_type'],
                 'file_size' => (int) $document['file_size'],
+                'ocr_status' => $document['ocr_status'],
+                'ocr_confidence' => $document['ocr_confidence'] === null
+                    ? null
+                    : (float) $document['ocr_confidence'],
+                'ocr_flags' => json_decode((string) $document['ocr_flags'], true) ?: [],
             ];
         }
 
